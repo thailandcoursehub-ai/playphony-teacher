@@ -31,6 +31,10 @@ window.APP_URL = location.origin + location.pathname;
     '<meta name="theme-color" content="#503525"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Playphony">';
   function start(html) {
     if (started) return; started = true;
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { write(html); }); return; }   // still parsing: wait, or document.open() would only append
+    write(html);
+  }
+  function write(html) {
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + HEAD; }) : '<!doctype html><html><head><meta charset="utf-8">' + HEAD + '</head><body>' + html + '</body></html>';
     document.open(); document.write(html); document.close();
   }

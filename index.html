@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Playphony Teacher</title>
+<meta name="theme-color" content="#503525">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Playphony">
+<style>html,body{margin:0;height:100%;background:#503525;font-family:system-ui,sans-serif}
+#ld{height:100%;display:grid;place-items:center}#ld img{width:150px;height:auto;display:block;margin:0 auto 14px;border-radius:24px}
+#ld p{margin:0;text-align:center;font-size:14px;color:#f4ebdd}</style>
+</head>
+<body>
+<div id="ld"><div><img src="icon-192.png" alt="Playphony"><p id="ld-msg">กำลังเปิดแอป…</p></div></div>
+<script>
+/* Playphony Teacher loader. The screens live in the Google Apps Script web app (Index.html), so deploying
+   a new version there updates this installed app as well. The last copy is kept on the phone for an instant start.
+   No Google sign-in is used, so it works however many Google accounts are signed in on the phone. */
+window.API_URL = 'https://script.google.com/macros/s/AKfycbx1FkChDnb_Gj46Sp-Xs0M4zH2H38f2STqr5VH61fa28Js0MCulmfm4l9wBalSSO1LCXw/exec';
+window.APP_URL = location.origin + location.pathname;
+(function () {
+  var KEY = 'pp_app_html', started = false, cached = null;
+  try { cached = localStorage.getItem(KEY); } catch (e) {}
+  var HEAD = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' +
+    '<meta name="theme-color" content="#503525"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Playphony">';
+  function start(html) {
+    if (started) return; started = true;
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + HEAD; }) : '<!doctype html><html><head><meta charset="utf-8">' + HEAD + '</head><body>' + html + '</body></html>';
+    document.open(); document.write(html); document.close();
+  }
+  function fetchApp() {
+    return fetch(window.API_URL, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'appHtml' }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r || !r.ok || !r.data) throw new Error('bad response');
+      try { localStorage.setItem(KEY, r.data); } catch (e) {}
+      return r.data;
+    });
+  }
+  if (cached) { start(cached); fetchApp().catch(function () {}); }   // open instantly, refresh the copy for next time
+  else fetchApp().then(start).catch(function () {
+    var m = document.getElementById('ld-msg');
+    if (m) m.innerHTML = 'เปิดแอปไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต<br><button onclick="location.reload()" style="margin-top:12px;padding:8px 16px;border-radius:8px;border:0;background:#8ee07c;color:#503525;font-weight:600">ลองอีกครั้ง</button>';
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

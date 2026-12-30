@@ -1,0 +1,47 @@
+name: Build app icons
+# Makes the Playphony app icons (PNG) from the logo inside the Apps Script app, then commits them.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/icons.yml
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Build icons from the app logo
+        run: |
+          python - <<'PY'
+          import base64, io, json, re, urllib.request
+          from PIL import Image
+          url = re.search(r"window\.API_URL = '([^']+)'", open('index.html').read()).group(1)
+          req = urllib.request.Request(url, data=json.dumps({'action': 'appHtml'}).encode(), headers={'Content-Type': 'text/plain;charset=utf-8'})
+          html = json.load(urllib.request.urlopen(req))['data']
+          b64 = re.search(r"LOGO_FULL = 'data:image/png;base64,([^']+)'", html).group(1)
+          full = Image.open(io.BytesIO(base64.b64decode(b64))).convert('RGB')
+          w, h = full.size
+          bg = full.getpixel((3, 3))
+          word = full.crop((int(w * 0.02), int(h * 0.025), int(w * 0.98), int(h * 0.835)))
+          def icon(size, frac, name):
+              c = Image.new('RGB', (size, size), bg)
+              ww = int(size * frac); hh = int(word.height * ww / word.width)
+              c.paste(word.resize((ww, hh), Image.LANCZOS), ((size - ww) // 2, (size - hh) // 2))
+              c.save(name, optimize=True)
+          icon(512, .86, 'icon-512.png'); icon(192, .86, 'icon-192.png'); icon(180, .86, 'apple-touch-icon.png')
+          icon(512, .66, 'icon-maskable-512.png'); icon(32, .92, 'favicon.png')
+          print('icons built from logo', full.size)
+          PY
+      - name: Commit icons
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add *.png
+          git diff --cached --quiet || git commit -m "Add app icons"
+          git push
